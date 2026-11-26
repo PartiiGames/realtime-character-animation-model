@@ -1,0 +1,40 @@
+[package]
+name = "realtime-character-animation-model"
+version = "0.1.2"
+edition = "2024"
+authors = ["Partii Games"]
+# The NVIDIA Open Model Agreement is not an SPDX licence, and cargo takes `license` OR `license-file`: LICENSE is the
+# Agreement (verbatim). Partii's hand-written files in this crate are MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE,
+# SPDX headers); see NOTICE and the README.
+license-file = "LICENSE"
+description = "Generates new full-body character motion from commands (run, sit, grab) with a neural model, not clip playback: the NVIDIA MotionBricks (SOMA) model code, pre-generated for burn (CPU + wgpu/WebGPU), used by realtime-character-animation. NVIDIA Open Model Agreement; holds no weights."
+repository = "https://github.com/PartiiGames/realtime-character-animation-model"
+homepage = "https://partii.games"
+readme = "README.md"
+keywords = ["motion-synthesis", "motion-generation", "neural", "retargeting", "humanoid"]
+categories = ["game-development", "graphics", "wasm"]
+include = ["/src/**/*.rs", "/build.rs", "/pack_remap.txt", "/pack_remap_head.txt", "/pack_remap_ntab.txt",
+           "/LICENSE", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/README.md", "/Cargo.toml"]
+
+[features]
+default = []
+# Partii's WGSL kernels (src/kernels) on burn's wgpu backend (a backend extension on upstream burn-cubecl)
+wgpu = ["burn/wgpu", "burn/fusion", "burn/extension", "dep:burn-cubecl", "dep:burn-backend", "dep:burn-std"]
+wgpu-noat = ["wgpu"]
+# Regeneration only (Partii; build.rs): burn-onnx generates the model from MOTIONII_ONNX into OUT_DIR. `int8` and
+# `cputail` pick the generated configuration (the pre-generated code is int8 + cputail + CPU head + n-table).
+regen = ["dep:burn-onnx"]
+int8 = []
+cputail = []
+
+[dependencies]
+# ndarray: the CPU head, n-table and tail run on burn's ndarray backend
+burn = { version = "0.22.1", default-features = false, features = ["std", "ndarray"] }
+burn-store = "0.22"
+# upstream burn-cubecl (the same crate burn's wgpu backend uses): the kernels launch WGSL through its `template` API
+burn-cubecl = { version = "0.22.1", default-features = false, features = ["std", "template"], optional = true }
+burn-backend = { version = "0.22.1", default-features = false, optional = true }
+burn-std = { version = "0.22.1", default-features = false, optional = true }
+
+[build-dependencies]
+burn-onnx = { version = "0.22", optional = true }
